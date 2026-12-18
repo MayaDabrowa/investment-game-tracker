@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "starting_cash": 100000,
+    "game_start": "2026-12-16",
+    "game_end": "2027-04-09",
+    "benchmark": "SPY",
+    "fee_per_trade": 5,
+    "lookback_days": 400
+  },
+  "watchlist": ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "JPM", "XOM", "COST", "LLY", "KO", "ABBV", "MRK", "XLV"],
+  "holdings": [
+    {"ticker": "SPY", "shares": 40, "buy_price": 694.02, "buy_date": "2026-12-16", "sell_price": null, "sell_date": null, "watch_price": 672},
+    {"ticker": "KO", "shares": 75, "buy_price": 91.97, "buy_date": "2026-12-17", "sell_price": null, "sell_date": null, "watch_price": 88},
+    {"ticker": "MRK", "shares": 75, "buy_price": 137.3, "buy_date": "2026-12-17", "sell_price": null, "sell_date": null, "watch_price": 124},
+    {"ticker": "ABBV", "shares": 25, "buy_price": 283.67, "buy_date": "2026-12-17", "sell_price": null, "sell_date": null, "watch_price": 261},
+    {"ticker": "XLV", "shares": 80, "buy_price": 176.82, "buy_date": "2026-12-17", "sell_price": null, "sell_date": null, "watch_price": 165},
+    {"ticker": "NVDA", "shares": 15, "buy_price": 133.45, "buy_date": "2026-12-17", "sell_price": null, "sell_date": null, "watch_price": null}
+  ]
+}
