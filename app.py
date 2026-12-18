@@ -25,7 +25,7 @@ import massive
 
 PORTFOLIO_FILE = Path(__file__).parent / "portfolio.json"
 GITHUB_API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
-PAGES = ["Portfolio", "Holdings", "Screener", "Charts", "Risk", "News"]
+PAGES = ["Portfolio", "Holdings", "Screener", "Charts", "Risk", "Check a stock", "News"]
 
 st.set_page_config(page_title="Investment Game Tracker", page_icon="📈", layout="wide")
 
@@ -857,6 +857,129 @@ def page_risk():
     prices_note(closes)
 
 
+# ---------------------------------------------------------------- page: Check a stock
+
+def page_check():
+    st.subheader("Check a stock before you buy")
+    st.caption("Type any ticker to see how risky it is and how it would fit your portfolio. Nothing is bought or saved.")
+    suggestions = [t for t in dict.fromkeys(pf["watchlist"]) if t not in open_tickers()]
+    with st.form("check_form", border=False):
+        c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+        typed = c1.text_input("Ticker", key="check_input", placeholder="MSFT")
+        go_btn = c2.form_submit_button("Check it", type="primary", width="stretch")
+    if suggestions:
+        def _picked():
+            if st.session_state.get("check_pick"):
+                st.session_state.check_ticker = st.session_state.check_pick
+                st.session_state.check_input = st.session_state.check_pick
+        st.pills("Or pick one from your watchlist you don't own", suggestions, key="check_pick", on_change=_picked)
+    if go_btn:
+        st.session_state.check_ticker = typed.strip().upper()
+    ticker = st.session_state.get("check_ticker", "")
+    if not ticker:
+        st.info("Type a ticker above and press Check it.")
+        return
+
+    closes, problems = load_closes([ticker, BENCHMARK] + holding_tickers())
+    show_problems(problems)
+    a = an.assess_stock(closes, ticker, BENCHMARK) if not closes.empty else None
+    if a is None:
+        st.error(f"No prices found for {ticker}. Check the spelling of the ticker.")
+        return
+
+    st.markdown(f"### {ticker}")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Risk level", LEVEL_ICON[a["risk_level"]], f"volatility {pct(a['volatility'])} a year", delta_color="off", delta_arrow="off",
+              help=f"Under {an.LOWER_RISK_BELOW:.0%} volatility is lower, up to {an.HIGHER_RISK_ABOVE:.0%} is medium, above that is higher.")
+    k2.metric(f"Compared with {BENCHMARK}", "n/a" if pd.isna(a["bench_volatility"]) or not a["bench_volatility"] else f"{a['volatility'] / a['bench_volatility']:.1f}× as bumpy",
+              f"{BENCHMARK} volatility {pct(a['bench_volatility'])}", delta_color="off", delta_arrow="off")
+    k3.metric("Beta", "n/a" if pd.isna(a["beta"]) else f"{a['beta']:.2f}", f"moves this much when {BENCHMARK} moves 1", delta_color="off", delta_arrow="off",
+              help="1 means it moves with the market. Above 1 swings more, below 1 swings less.")
+    k4.metric("Worst drop this past year", pct(a["max_drawdown"]), "from a peak to a later low", delta_color="off", delta_arrow="off")
+
+    k5, k6, k7, k8 = st.columns(4)
+    k5.metric("Latest close", money(a["last_close"]))
+    k6.metric("3-month return", pct(a["ret_3m"], signed=True), f"1 month {pct(a['ret_1m'], signed=True)}", delta_color="off", delta_arrow="off")
+    k7.metric("Trend", "n/a" if a["above_sma200"] is None else ("Uptrend" if a["above_sma200"] else "Downtrend"),
+              "price vs its 200-day average", delta_color="off", delta_arrow="off")
+    k8.metric("RSI (14)", f"{a['rsi14']:.0f}", "overbought" if a["rsi14"] > 70 else ("oversold" if a["rsi14"] < 30 else "normal range"),
+              delta_color="off", delta_arrow="off")
+
+    if a["flags"]:
+        for f in a["flags"]:
+            st.warning(f, icon="⚠️")
+    else:
+        st.success("✓ No warning flags for this stock right now.")
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(f"**{ticker} vs {BENCHMARK} over the past year**")
+        idx = closes[[c for c in dict.fromkeys([ticker, BENCHMARK])]].dropna()
+        idx = idx[idx.index >= idx.index.max() - pd.Timedelta(days=365)]
+        idx = idx / idx.iloc[0] * 100
+        fig = go.Figure()
+        for col, color in ((ticker, C["blue"]), (BENCHMARK, C["orange"])):
+            if col in idx:
+                fig.add_trace(go.Scatter(x=idx.index, y=idx[col], name=col, mode="lines", line=dict(color=color, width=2),
+                                         hovertemplate="%{y:.1f}<extra>" + col + "</extra>"))
+        fig.add_hline(y=100, line=dict(color=C["axis"], width=1))
+        fig.update_yaxes(title="Value of $100 invested a year ago")
+        show(style(fig, 340))
+    with c2:
+        st.markdown("**How it moves with what you own**")
+        mine = [t for t in open_tickers() if t in closes.columns and t != ticker]
+        if not mine:
+            st.caption("Add holdings to see this.")
+        else:
+            corr = closes[[ticker] + mine].pct_change(fill_method=None).corr()[ticker].drop(ticker).sort_values()
+            fig = go.Figure(go.Bar(
+                x=corr.values, y=corr.index, orientation="h", marker=dict(color=C["blue"], cornerradius=4),
+                text=[f"{v:.2f}" for v in corr.values], textposition="outside", textfont=dict(color=C["ink"]), cliponaxis=False,
+                hovertemplate="%{y}: %{x:.2f}<extra></extra>"))
+            fig.update_xaxes(range=[-1.15, 1.15], tickvals=[-1, 0, 1], ticktext=["-1 opposite", "0 unrelated", "1 together"],
+                             showgrid=True, gridcolor=C["grid"], zeroline=True, zerolinecolor=C["axis"])
+            fig.update_yaxes(showgrid=False, tickfont=dict(color=C["ink"]))
+            show(style(fig, 80 + 38 * max(len(corr), 2), unified=False))
+            st.caption("Near 1 means it rises and falls with that holding, so it adds less variety to your portfolio.")
+
+    st.subheader("What if I bought it?")
+    if not pf["holdings"]:
+        st.caption("Add your holdings first to compare.")
+        return
+    r = tracked(closes)
+    pos = an.positions_by_ticker(r["summary"])
+    c1, c2 = st.columns(2)
+    shares = c1.number_input("Shares", min_value=1, value=10, step=1, key=f"wi_shares_{ticker}")
+    price = c2.number_input("Price per share", min_value=0.01, value=float(round(a["last_close"], 2)), step=0.01, key=f"wi_price_{ticker}",
+                            help="Starts at the latest close. Change it to the price you see in the game.")
+    w = an.what_if_buy(closes, pos, r["total_now"], r["cash_now"], ticker, shares, price, settings["fee_per_trade"])
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Cost", money(w["cost"]), f"includes {money(settings['fee_per_trade'])} fee", delta_color="off", delta_arrow="off")
+    m2.metric("Cash left after", money(w["cash_after"]), f"from {money(r['cash_now'])}", delta_color="off", delta_arrow="off")
+    m3.metric(f"{ticker} share of portfolio", pct(w["weight_after"]))
+    change = w["vol_after"] - w["vol_before"] if not (pd.isna(w["vol_after"]) or pd.isna(w["vol_before"])) else np.nan
+    m4.metric("Portfolio volatility after", pct(w["vol_after"]),
+              "n/a" if pd.isna(change) else f"{change * 100:+.1f} points ({'riskier' if change > 0.0005 else 'calmer' if change < -0.0005 else 'about the same'})",
+              delta_color="inverse" if not pd.isna(change) and abs(change) > 0.0005 else "off", delta_arrow="auto",
+              help="How much your whole portfolio would jump around per year after this buy. Cash counts as zero risk.")
+    if shares < 10:
+        st.warning("The game needs at least 10 shares per buy.", icon="⚠️")
+    if w["cash_after"] < 0:
+        st.error(f"That's {money(-w['cash_after'])} more than your cash.")
+    if w["weight_after"] > an.BIG_POSITION and ticker != BENCHMARK:
+        st.warning(f"This would make {ticker} over {an.BIG_POSITION:.0%} of your portfolio.", icon="⚠️")
+    st.caption(f"Based on past prices only. It can't see news or predict what {ticker} does next.")
+
+    with st.expander("I bought it in the game. Add it to my holdings"):
+        if st.button(f"Add {shares:g} shares of {ticker} at {money(price)}", disabled=shares < 1):
+            new, probs = an.clean_holdings([{"ticker": ticker, "shares": shares, "buy_price": price, "buy_date": TODAY.date()}])
+            if probs:
+                st.error(probs[0])
+            else:
+                update_portfolio({**pf, "holdings": pf["holdings"] + new})
+                st.rerun()
+
+
 # ---------------------------------------------------------------- page: News
 
 SENTIMENT = {
@@ -967,5 +1090,6 @@ save_panel()
     "Screener": page_screener,
     "Charts": page_charts,
     "Risk": page_risk,
+    "Check a stock": page_check,
     "News": page_news,
 }[page]()

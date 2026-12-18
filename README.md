@@ -11,6 +11,7 @@ A Streamlit website built from the "Investment Game Starter (Massive)" Colab not
 | Screener | The notebook's ranked watchlist, with sliders for the weights |
 | Charts | Price with 50-day and 200-day averages, plus RSI, for any stock |
 | Risk | A risk level and warning flags for each holding, volatility, and which stocks move together |
+| Check a stock | Any ticker's risk level, warning flags and price vs SPY, how it moves with what you own, and what buying it would do to your cash and risk. Nothing is bought or saved |
 | News | Latest headlines for your stocks with Massive's sentiment labels |
 
 ## Put it online (about 10 minutes)

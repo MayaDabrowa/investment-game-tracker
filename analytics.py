@@ -391,3 +391,69 @@ def correlation(closes, tickers):
     if len(tickers) < 2:
         return pd.DataFrame()
     return closes[tickers].pct_change(fill_method=None).corr()
+
+
+# ---------- checking a stock you don't own ----------
+
+def assess_stock(closes, ticker, benchmark):
+    """Risk measures and plain-language flags for any one stock, owned or not."""
+    if ticker not in closes.columns or closes[ticker].dropna().empty:
+        return None
+    stats = compute_stats(closes[[c for c in dict.fromkeys([ticker, benchmark]) if c in closes.columns]])
+    s = stats.loc[ticker]
+    returns = closes.pct_change(fill_method=None)
+    beta = np.nan
+    if ticker == benchmark:
+        beta = 1.0
+    elif benchmark in returns:
+        pair = pd.concat([returns[ticker], returns[benchmark]], axis=1).dropna()
+        if len(pair) > 30 and pair.iloc[:, 1].var() > 0:
+            beta = pair.iloc[:, 0].cov(pair.iloc[:, 1]) / pair.iloc[:, 1].var()
+
+    flags = []
+    if s["above_sma200"] is not None and not bool(s["above_sma200"]):
+        flags.append("Below its 200-day average (downtrend)")
+    if s["rsi14"] > 70:
+        flags.append("RSI above 70 (overbought, may be due for a pause)")
+    elif s["rsi14"] < 30:
+        flags.append("RSI below 30 (oversold, has fallen a lot lately)")
+    if s["max_drawdown"] < -0.30:
+        flags.append("Has dropped over 30% from a peak this past year")
+    if s["volatility"] > HIGHER_RISK_ABOVE:
+        flags.append("Very bumpy: big daily price swings")
+    if not np.isnan(beta) and beta > 1.3:
+        flags.append(f"Swings more than the market (beta {beta:.2f})")
+    if len(closes[ticker].dropna()) < 200:
+        flags.append("Less than a year of price history, so some measures are missing")
+
+    out = s.to_dict()
+    out.update(
+        {
+            "ticker": ticker,
+            "risk_level": risk_level(s["volatility"]),
+            "beta": beta,
+            "bench_volatility": float(stats.loc[benchmark, "volatility"]) if benchmark in stats.index else np.nan,
+            "flags": flags,
+        }
+    )
+    return out
+
+
+def what_if_buy(closes, positions, total_now, cash_now, ticker, shares, price, fee_per_trade=0.0):
+    """What the portfolio would look like after buying `shares` of `ticker` at `price`."""
+    cost = shares * price + fee_per_trade
+    new_total = total_now - fee_per_trade
+    before = positions[["weight"]].copy() if positions is not None and not positions.empty else pd.DataFrame(columns=["weight"])
+    after = before.copy()
+    add = shares * price / new_total if new_total else 0.0
+    if ticker in after.index:
+        after.loc[ticker, "weight"] = after.loc[ticker, "weight"] * total_now / new_total + add
+    else:
+        after.loc[ticker, "weight"] = add
+    return {
+        "cost": cost,
+        "cash_after": cash_now - cost,
+        "weight_after": float(after.loc[ticker, "weight"]),
+        "vol_before": portfolio_volatility(closes, before) if not before.empty else 0.0,
+        "vol_after": portfolio_volatility(closes, after),
+    }
