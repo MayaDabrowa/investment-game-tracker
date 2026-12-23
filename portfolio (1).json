@@ -1,0 +1,117 @@
+{
+  "settings": {
+    "starting_cash": 100000.0,
+    "game_start": "2026-12-16",
+    "game_end": "2027-04-09",
+    "benchmark": "SPY",
+    "fee_per_trade": 5.0,
+    "lookback_days": 400
+  },
+  "watchlist": [
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "AMZN",
+    "GOOGL",
+    "JPM",
+    "XOM",
+    "COST",
+    "LLY",
+    "KO",
+    "ABBV",
+    "MRK",
+    "XLV"
+  ],
+  "holdings": [
+    {
+      "ticker": "SPY",
+      "shares": 40.0,
+      "buy_price": 694.02,
+      "buy_date": "2026-12-16",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": 672.0
+    },
+    {
+      "ticker": "KO",
+      "shares": 75.0,
+      "buy_price": 91.97,
+      "buy_date": "2026-12-17",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": 88.0
+    },
+    {
+      "ticker": "MRK",
+      "shares": 75.0,
+      "buy_price": 137.3,
+      "buy_date": "2026-12-17",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": 124.0
+    },
+    {
+      "ticker": "ABBV",
+      "shares": 25.0,
+      "buy_price": 283.67,
+      "buy_date": "2026-12-17",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": 261.0
+    },
+    {
+      "ticker": "XLV",
+      "shares": 80.0,
+      "buy_price": 176.82,
+      "buy_date": "2026-12-17",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": 165.0
+    },
+    {
+      "ticker": "NVDA",
+      "shares": 15.0,
+      "buy_price": 133.45,
+      "buy_date": "2026-12-17",
+      "sell_price": 137.65,
+      "sell_date": "2026-12-18",
+      "watch_price": null
+    },
+    {
+      "ticker": "NOC",
+      "shares": 20.0,
+      "buy_price": 559.88,
+      "buy_date": "2026-12-18",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": null
+    },
+    {
+      "ticker": "BA",
+      "shares": 30.0,
+      "buy_price": 156.5,
+      "buy_date": "2026-12-18",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": null
+    },
+    {
+      "ticker": "GE",
+      "shares": 20.0,
+      "buy_price": 338.1,
+      "buy_date": "2026-12-18",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": null
+    },
+    {
+      "ticker": "LMT",
+      "shares": 20.0,
+      "buy_price": 599.68,
+      "buy_date": "2026-12-18",
+      "sell_price": null,
+      "sell_date": null,
+      "watch_price": null
+    }
+  ]
+}
